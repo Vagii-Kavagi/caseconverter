@@ -77,6 +77,9 @@
     .cases { display: grid; grid-template-columns: 1fr 1fr; }
     .cases button.primary { grid-column: 1 / -1; }
   }
+  .pasteTools { grid-area:paste; display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+  .cases small { display:block; font-size:12px; margin-top:3px; opacity:.85; }
+  .cases button[data-case] { padding:8px 12px; }
 </style>
 </head>
 <body>
@@ -90,7 +93,11 @@
   <div class="card">
     <div class="editor">
       <div class="pane">
-        <button id="paste" class="primary big">Paste</button>
+        <div class="pasteTools">
+          <button id="paste" class="primary big">Paste</button>
+          <button id="pasteTitle">Paste &amp; title · Ctrl+Shift+V</button>
+          <label class="opt"><input type="checkbox" id="autocopy" checked> Auto-copy after converting</label>
+        </div>
         <textarea id="text" placeholder="Paste your text here…" spellcheck="false" autofocus></textarea>
       </div>
       <div class="cases">
@@ -109,7 +116,7 @@
       <button id="undo" title="Undo last conversion">Undo</button>
       <span class="spacer"></span>
       <label class="opt"><input type="checkbox" id="keepcaps" checked> Keep ALL-CAPS words (NASA)</label>
-      <label class="opt"><input type="checkbox" id="autocopy" checked> Auto-copy after converting</label>
+
     </div>
 
     <div class="status" id="status"></div>
@@ -217,6 +224,13 @@ async function paste() {
 
 document.querySelectorAll('[data-case]').forEach(b => b.addEventListener('click', () => convert(b.dataset.case)));
 document.getElementById('paste').onclick = paste;
+async function pasteTitle() { if (await paste()) convert('title'); }
+document.getElementById('pasteTitle').onclick = pasteTitle;
+document.querySelectorAll('[data-case]').forEach(button => {
+  const sample = document.createElement('small');
+  sample.textContent = CONVERT[button.dataset.case]('Into the blue');
+  button.append(sample);
+});
 document.getElementById('copy').onclick = copyText;
 document.getElementById('clear').onclick = () => { if (box.value) history.push(box.value); box.value = ''; box.focus(); };
 document.getElementById('undo').onclick = () => { if (history.length) { box.value = history.pop(); say('Undone', true); } else say('Nothing to undo.'); };
@@ -246,7 +260,7 @@ for (const id of ['autocopy', 'keepcaps']) {
 }
 
 document.addEventListener('keydown', async e => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'v') { e.preventDefault(); if (await paste()) convert('title'); }
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'v') { e.preventDefault(); await pasteTitle(); }
   else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 't') { e.preventDefault(); convert('title'); }
 });
 </script>
